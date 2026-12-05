@@ -35,6 +35,8 @@ services:
     environment:
       # Step 9.4: replace with your healthchecks.io ping URL before importing
       HC_PING_URL: https://hc-ping.com/replace-in-step-9
+    # curl reads HC_PING_URL from the environment itself (--variable), so there is no $ here.
+    # ZimaOS rewrites $$ when it saves an app, which left the ping URL blank.
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -42,9 +44,9 @@ services:
           if curl -fsS -m 10 http://localhost:9090/-/healthy >/dev/null &&
              curl -fsS -m 10 http://localhost:3000/api/health >/dev/null &&
              curl -fsS -m 10 http://localhost:3001 >/dev/null; then
-            curl -fsS -m 10 --retry 3 "$$HC_PING_URL" >/dev/null
+            curl -fsS -m 10 --retry 3 --variable %HC_PING_URL --expand-url "{{HC_PING_URL}}" >/dev/null
           else
-            curl -fsS -m 10 --retry 3 "$$HC_PING_URL/fail" >/dev/null
+            curl -fsS -m 10 --retry 3 --variable %HC_PING_URL --expand-url "{{HC_PING_URL}}/fail" >/dev/null
           fi
           sleep 300
         done

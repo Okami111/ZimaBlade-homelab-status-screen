@@ -102,6 +102,7 @@ See the [ZimaBoard 2 OPNsense firewall guide](https://github.com/Okami111/zimabo
 
 | Problem | Likely cause | Fix |
 | --- | --- | --- |
+| No pings reach healthchecks.io after Step 11. `sudo docker logs heartbeat` shows `curl: option : blank argument where content is expected` | ZimaOS rewrote `$$HC_PING_URL` when it saved the app, so the ping URL in the command came out blank. Older copies of `sentinel-agents.yml` had this | Uninstall **Sentinel Agents** (don't tick delete data), then import the current [`zimaos-apps/sentinel-agents.yml`](../zimaos-apps/sentinel-agents.yml) with your ping URL. Its curl reads the URL itself (`--variable`), so there's no `$` to rewrite. Check with `sudo docker inspect --format '{{json .Config.Cmd}}' heartbeat`: it should show `{{HC_PING_URL}}` |
 | **Import** rejects the file, or the form stays empty | It was pasted into the **Docker CLI** tab | In the Import dialog, choose the **Docker Compose** tab |
 | Status Screen fails with "pull access denied" | ZimaOS tried to download `kiosk:latest`, which only exists on your SE | Skip that tile and start the kiosk with [`kiosk/run.sh`](../kiosk/run.sh). The screen works the same, without a tile |
 | healthchecks.io says **sentinel is DOWN** during 11.2 | Stopping the old containers also stops the heartbeat | Expected. It clears when Sentinel Agents is running. Pause the check first next time |
