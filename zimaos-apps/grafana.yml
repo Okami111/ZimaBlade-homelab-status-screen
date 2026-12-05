@@ -1,0 +1,38 @@
+name: sentinel-grafana
+services:
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_ANONYMOUS_HIDE_VERSION: "true"
+      GF_USERS_DEFAULT_THEME: dark
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - type: bind
+        source: /DATA/AppData/monitoring/grafana/data
+        target: /var/lib/grafana
+      - type: bind
+        source: /DATA/AppData/monitoring/grafana/provisioning
+        target: /etc/grafana/provisioning
+        read_only: true
+x-casaos:
+  architectures:
+    - amd64
+  main: grafana
+  author: ZimaBoard SE homelab monitor guide
+  developer: Grafana Labs
+  category: Monitoring
+  icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/grafana.png
+  title:
+    en_US: Grafana
+  tagline:
+    en_US: Status Board, dashboards and hardware alerts
+  description:
+    en_US: Dashboards for the whole homelab. The kiosk shows the Status Board on the screen.
+  index: /
+  port_map: "3000"
+  scheme: http

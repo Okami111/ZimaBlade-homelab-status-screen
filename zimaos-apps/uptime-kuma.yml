@@ -1,0 +1,28 @@
+name: sentinel-uptime-kuma
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    container_name: uptime-kuma
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - type: bind
+        source: /DATA/AppData/monitoring/uptime-kuma
+        target: /app/data
+x-casaos:
+  architectures:
+    - amd64
+  main: uptime-kuma
+  author: ZimaBoard SE homelab monitor guide
+  developer: Louis Lam
+  category: Monitoring
+  icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/uptime-kuma.png
+  title:
+    en_US: Uptime Kuma
+  tagline:
+    en_US: Checks every app once a minute
+  description:
+    en_US: Up/down checks for every homelab service, with Discord and ntfy alerts and the Homelab status page.
+  index: /
+  port_map: "3001"
+  scheme: http

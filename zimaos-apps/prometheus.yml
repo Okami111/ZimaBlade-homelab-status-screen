@@ -1,0 +1,43 @@
+name: sentinel-prometheus
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    restart: unless-stopped
+    network_mode: host
+    user: "65534:65534"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=8GB
+      - --web.enable-lifecycle
+    volumes:
+      - type: bind
+        source: /DATA/AppData/monitoring/prometheus/prometheus.yml
+        target: /etc/prometheus/prometheus.yml
+        read_only: true
+      - type: bind
+        source: /DATA/AppData/monitoring/prometheus/kuma_api_key
+        target: /etc/prometheus/kuma_api_key
+        read_only: true
+      - type: bind
+        source: /DATA/AppData/monitoring/prometheus/data
+        target: /prometheus
+x-casaos:
+  architectures:
+    - amd64
+  main: prometheus
+  author: ZimaBoard SE homelab monitor guide
+  developer: Prometheus Authors
+  category: Monitoring
+  icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/prometheus.png
+  title:
+    en_US: Prometheus
+  tagline:
+    en_US: Collects and stores every homelab metric
+  description:
+    en_US: Pulls numbers from the server, the SE and any optional parts every 30 seconds and keeps 30 days.
+  index: /targets
+  port_map: "9090"
+  scheme: http

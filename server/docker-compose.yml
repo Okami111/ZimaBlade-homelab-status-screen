@@ -1,0 +1,71 @@
+# docker-compose.yml on the ZimaOS server, in /DATA/AppData/monitoring-exporters (Step 4)
+services:
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:latest
+    container_name: node-exporter
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    command:
+      - --path.rootfs=/host
+      # AMD GPU and iGPU load. Harmless on machines without an AMD GPU.
+      - --collector.drm
+    volumes:
+      - /:/host:ro,rslave
+
+  cadvisor:
+    # Check github.com/google/cadvisor/releases for a newer version number
+    image: ghcr.io/google/cadvisor:0.55.1
+    container_name: cadvisor
+    restart: unless-stopped
+    privileged: true
+    devices:
+      - /dev/kmsg
+    ports:
+      - "8088:8080"
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=30s
+      - --store_container_labels=false
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+
+  smartctl-exporter:
+    image: prometheuscommunity/smartctl-exporter:latest
+    container_name: smartctl-exporter
+    restart: unless-stopped
+    privileged: true
+    user: root
+    ports:
+      - "9633:9633"
+
+  # ---- Optional GPU exporters (Step 4.3). Uncomment the one for your GPU. ----
+  # AMD GPUs and iGPUs need nothing extra: --collector.drm above covers them.
+
+  # NVIDIA (4.3a)
+  # nvidia-gpu-exporter:
+  #   image: utkuozdemir/nvidia_gpu_exporter:1.4.1
+  #   container_name: nvidia-gpu-exporter
+  #   restart: unless-stopped
+  #   runtime: nvidia
+  #   environment:
+  #     - NVIDIA_VISIBLE_DEVICES=all
+  #     - NVIDIA_DRIVER_CAPABILITIES=utility
+  #   ports:
+  #     - "9835:9835"
+
+  # Intel iGPU (4.3b)
+  # intel-gpu-exporter:
+  #   image: ghcr.io/onedr0p/intel-gpu-exporter:rolling
+  #   container_name: intel-gpu-exporter
+  #   restart: unless-stopped
+  #   privileged: true
+  #   pid: host
+  #   ports:
+  #     - "9836:8080"
+  #   volumes:
+  #     - /dev/dri/:/dev/dri/

@@ -1,0 +1,67 @@
+name: sentinel-agents
+services:
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:latest
+    container_name: node-exporter
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    command:
+      - --path.rootfs=/host
+    volumes:
+      - type: bind
+        source: /
+        target: /host
+        read_only: true
+        bind:
+          propagation: rslave
+
+  # Step 5b only (UPS). Delete this whole service if you skipped it.
+  nut-exporter:
+    image: druggeri/nut_exporter:latest
+    container_name: nut-exporter
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      NUT_EXPORTER_SERVER: 192.168.1.10   # your server's address
+    command:
+      - --nut.vars_enable=battery.charge,battery.runtime,input.voltage,ups.load,ups.status
+
+  heartbeat:
+    image: curlimages/curl:latest
+    container_name: heartbeat
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      # Step 9.4: replace with your healthchecks.io ping URL before importing
+      HC_PING_URL: https://hc-ping.com/replace-in-step-9
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          if curl -fsS -m 10 http://localhost:9090/-/healthy >/dev/null &&
+             curl -fsS -m 10 http://localhost:3000/api/health >/dev/null &&
+             curl -fsS -m 10 http://localhost:3001 >/dev/null; then
+            curl -fsS -m 10 --retry 3 "$$HC_PING_URL" >/dev/null
+          else
+            curl -fsS -m 10 --retry 3 "$$HC_PING_URL/fail" >/dev/null
+          fi
+          sleep 300
+        done
+x-casaos:
+  architectures:
+    - amd64
+  main: node-exporter
+  author: ZimaBoard SE homelab monitor guide
+  developer: Prometheus Authors
+  category: Monitoring
+  icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/prometheus.png
+  title:
+    en_US: Sentinel Agents
+  tagline:
+    en_US: SE health, healthchecks.io heartbeat and UPS reader
+  description:
+    en_US: node-exporter (this SE's own health), the heartbeat that pings healthchecks.io every 5 minutes, and nut-exporter (reads the UPS through ZimaOS's NUT) if you set up the UPS.
+  index: /metrics
+  port_map: "9100"
+  scheme: http

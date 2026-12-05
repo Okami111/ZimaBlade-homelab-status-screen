@@ -1,0 +1,69 @@
+# /DATA/AppData/monitoring/prometheus/prometheus.yml on the SE
+# Replace 192.168.1.10 (server) and 192.168.1.1 (OPNsense) with your addresses.
+global:
+  scrape_interval: 30s
+  scrape_timeout: 10s
+  evaluation_interval: 30s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: sentinel-node
+    static_configs:
+      - targets: ['localhost:9100']
+        labels: {host: sentinel}
+
+  - job_name: uptime-kuma
+    basic_auth:
+      username: kuma
+      password_file: /etc/prometheus/kuma_api_key
+    static_configs:
+      - targets: ['localhost:3001']
+        labels: {host: sentinel}
+
+  - job_name: server-node
+    static_configs:
+      - targets: ['192.168.1.10:9100']
+        labels: {host: server}
+
+  - job_name: server-cadvisor
+    static_configs:
+      - targets: ['192.168.1.10:8088']
+        labels: {host: server}
+
+  - job_name: server-smart
+    scrape_interval: 60s
+    static_configs:
+      - targets: ['192.168.1.10:9633']
+        labels: {host: server}
+
+  # ---- Optional jobs. Uncomment the ones you set up. ----
+
+  # Step 4.3a, NVIDIA GPU
+  # - job_name: server-gpu
+  #   static_configs:
+  #     - targets: ['192.168.1.10:9835']
+  #       labels: {host: server}
+
+  # Step 4.3b, Intel iGPU
+  # - job_name: server-igpu
+  #   static_configs:
+  #     - targets: ['192.168.1.10:9836']
+  #       labels: {host: server}
+
+  # Step 5, OPNsense. Keep the name opnsense-firewall.
+  # - job_name: opnsense-firewall
+  #   static_configs:
+  #     - targets: ['192.168.1.1:9100']
+  #       labels: {host: firewall}
+
+  # Step 5b, UPS. Put your UPS's NUT name in params.
+  # - job_name: ups
+  #   metrics_path: /ups_metrics
+  #   params:
+  #     ups: ['ups']
+  #   static_configs:
+  #     - targets: ['localhost:9199']
+  #       labels: {host: server}

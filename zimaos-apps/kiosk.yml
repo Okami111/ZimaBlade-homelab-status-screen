@@ -1,0 +1,41 @@
+name: sentinel-kiosk
+services:
+  kiosk:
+    image: kiosk:latest
+    pull_policy: never
+    container_name: kiosk
+    restart: unless-stopped
+    network_mode: host
+    privileged: true
+    environment:
+      KIOSK_URL: http://localhost:3000/d/status-board/status-board?orgId=1&kiosk&refresh=30s
+    volumes:
+      - type: bind
+        source: /DATA/AppData/kiosk/xorg.conf
+        target: /etc/X11/xorg.conf
+        read_only: true
+      - type: bind
+        source: /DATA/AppData/kiosk/entrypoint.sh
+        target: /entrypoint.sh
+        read_only: true
+      - type: bind
+        source: /run/udev
+        target: /run/udev
+        read_only: true
+x-casaos:
+  architectures:
+    - amd64
+  main: kiosk
+  author: ZimaBoard SE homelab monitor guide
+  developer: ZimaBoard SE homelab monitor guide
+  category: Monitoring
+  icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/chromium.png
+  title:
+    en_US: Status Screen
+  tagline:
+    en_US: Shows the Status Board on the attached screen
+  description:
+    en_US: X.Org and Chromium in full screen, opening the Grafana Status Board. Built locally in Step 8, so it has no web page of its own.
+  index: /d/status-board/status-board?orgId=1&kiosk
+  port_map: "3000"
+  scheme: http

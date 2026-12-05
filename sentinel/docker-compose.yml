@@ -1,0 +1,86 @@
+# /DATA/AppData/monitoring/docker-compose.yml on the SE (Steps 3 and 5b)
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    restart: unless-stopped
+    network_mode: host
+    user: "65534:65534"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=8GB
+      - --web.enable-lifecycle
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/kuma_api_key:/etc/prometheus/kuma_api_key:ro
+      - ./prometheus/data:/prometheus
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GF_ADMIN_PASSWORD}
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+      - GF_AUTH_ANONYMOUS_HIDE_VERSION=true
+      - GF_USERS_DEFAULT_THEME=dark
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+    volumes:
+      - ./grafana/data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    container_name: uptime-kuma
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./uptime-kuma:/app/data
+
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:latest
+    container_name: node-exporter
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    command:
+      - --path.rootfs=/host
+    volumes:
+      - /:/host:ro,rslave
+
+  heartbeat:
+    image: curlimages/curl:latest
+    container_name: heartbeat
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - HC_PING_URL=${HC_PING_URL}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          if curl -fsS -m 10 http://localhost:9090/-/healthy >/dev/null &&
+             curl -fsS -m 10 http://localhost:3000/api/health >/dev/null &&
+             curl -fsS -m 10 http://localhost:3001 >/dev/null; then
+            curl -fsS -m 10 --retry 3 "$$HC_PING_URL" >/dev/null
+          else
+            curl -fsS -m 10 --retry 3 "$$HC_PING_URL/fail" >/dev/null
+          fi
+          sleep 300
+        done
+
+  # Step 5b only (UPS). Delete this service if you skipped it.
+  nut-exporter:
+    image: druggeri/nut_exporter:latest
+    container_name: nut-exporter
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - NUT_EXPORTER_SERVER=192.168.1.10   # your server's address
+    command:
+      - --nut.vars_enable=battery.charge,battery.runtime,input.voltage,ups.load,ups.status

@@ -1,0 +1,6 @@
+.env
+**/kuma_api_key
+**/data/
+uptime-kuma/
+*.local
+.DS_Store
