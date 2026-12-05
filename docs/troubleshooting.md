@@ -94,6 +94,8 @@ See the [ZimaBoard 2 OPNsense firewall guide](https://github.com/Okami111/zimabo
 | A query pasted into Grafana errors on `\|` | It was copied from the raw file, where table pipes are escaped | Delete the backslash in front of each `\|` |
 | A rule's preview says **No data** | Its target isn't reporting, or you don't have that part | Check `http://192.168.1.20:9090/targets`. RAID rules show No data without RAID |
 | The new healthchecks.io check has a period of days and a grace time of hours | Those are the form's default units | Change **days** and **hours** to **minutes** |
+| healthchecks.io alerts arrive on your phone as raw JSON | The topic was put in the ntfy integration's server URL | Edit the integration: **Server URL** `https://ntfy.sh`, **Topic** your full topic |
+| The check went green after **Ping now**, but you're not sure the SE pings | **Ping now** pings from your browser, not the SE | On the SE: `sudo docker exec heartbeat sh -c 'curl -fsS -m 10 "$HC_PING_URL"; echo'` prints `OK` |
 | healthchecks.io check stays grey | The heartbeat still has the placeholder URL | Redo 9.4 step 4, and check with `sudo docker exec heartbeat env \| grep HC_PING_URL`. After Step 11, use the Sentinel Agents tile's **Settings** |
 
 ## Step 11: ZimaOS apps
@@ -102,6 +104,7 @@ See the [ZimaBoard 2 OPNsense firewall guide](https://github.com/Okami111/zimabo
 | --- | --- | --- |
 | **Import** rejects the file, or the form stays empty | It was pasted into the **Docker CLI** tab | In the Import dialog, choose the **Docker Compose** tab |
 | Status Screen fails with "pull access denied" | ZimaOS tried to download `kiosk:latest`, which only exists on your SE | Skip that tile and start the kiosk with [`kiosk/run.sh`](../kiosk/run.sh). The screen works the same, without a tile |
+| healthchecks.io says **sentinel is DOWN** during 11.2 | Stopping the old containers also stops the heartbeat | Expected. It clears when Sentinel Agents is running. Pause the check first next time |
 | An app won't start: name or port already in use | The command-line container is still there | Redo 11.2, then install the app again |
 
 ---

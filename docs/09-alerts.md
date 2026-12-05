@@ -88,7 +88,7 @@ If the SE dies, or your power or internet goes out, nothing at home can send an 
 | Grace Time | `10`, then change **hours** to **minutes** |
 
 2. **Save**, then open the check and copy its ping URL. It looks like `https://hc-ping.com/` plus a long ID. Keep it private: anyone with it can mark your check healthy.
-3. Under **Integrations** (top menu), add Discord (the same channel is fine), ntfy (the same topic) and your email.
+3. Under **Integrations** (top menu), add Discord (the same channel is fine), ntfy and your email. In the ntfy form, set **Server URL** to just `https://ntfy.sh` and **Topic** to your full topic from 6.2b (`homelab-` plus the long ID). If you put the topic in the server URL, alerts reach your phone as raw JSON. If you set the topic to just `homelab`, they go to a public topic anyone can read.
 4. Give the heartbeat the URL. Replace `https://hc-ping.com/YOUR-ID` with yours in the first line:
 
 ```bash
@@ -100,7 +100,7 @@ sudo docker exec heartbeat env | grep HC_PING_URL
 
 The `sed` uses `|` instead of `/` as its separator because the URL is full of slashes. The last line should show your URL, not the placeholder. Already did [Step 11](11-zimaos-apps.md)? Then don't use `.env`: open the **Sentinel Agents** tile's menu, **Settings**, change `HC_PING_URL` under the heartbeat container and save.
 
-5. The check turns green within 5 minutes. The heartbeat from [Step 3](03-monitoring-stack.md) sends a failure ping instead of a normal one when Prometheus, Grafana or Uptime Kuma on the SE stops answering, so you hear about that within 5 minutes too.
+5. The check turns green within 5 minutes. To prove the SE itself can ping, run `sudo docker exec heartbeat sh -c 'curl -fsS -m 10 "$HC_PING_URL"; echo'` on the SE: it prints `OK`. The **Ping now** button on healthchecks.io pings from your browser, so it only shows the check works, not that the SE is pinging. The heartbeat from [Step 3](03-monitoring-stack.md) sends a failure ping instead of a normal one when Prometheus, Grafana or Uptime Kuma on the SE stops answering, so you hear about that within 5 minutes too.
 
 ---
 

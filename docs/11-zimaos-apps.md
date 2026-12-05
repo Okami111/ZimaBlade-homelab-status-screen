@@ -44,6 +44,8 @@ The rename on the fourth line stops anyone from running `docker compose up` in t
 
 If `docker compose` complains about its config, put `--config /tmp` after `docker`, as in Step 3.
 
+This also stops the heartbeat, so healthchecks.io sends a **sentinel is DOWN** alert about 15 minutes later. That one is expected, and it clears once the Sentinel Agents app is running. To avoid it, click **Pause** on the check first; the next ping resumes it.
+
 ## 11.3 Import each app
 
 Do this five times, in the order of the table above:
