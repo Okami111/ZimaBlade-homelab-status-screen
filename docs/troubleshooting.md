@@ -90,6 +90,8 @@ See the [ZimaBoard 2 OPNsense firewall guide](https://github.com/Okami111/zimabo
 
 | Problem | Likely cause | Fix |
 | --- | --- | --- |
+| Phone alerts are long: `**Firing**`, Labels, Annotations, `localhost:3000` links | ntfy's built-in `grafana` template shows Grafana's whole default message | Use the `phone` notification template and the `?tpl=yes&t=…&m=…` URL from 9.1 |
+| An alert called `DatasourceNoData` (or **No data: …**) for a rule like RAID rebuilding, resolved minutes later | Prometheus missed one scrape of that exporter, and the rule has Pending `0s` | Not a real problem. Set that rule's **Alert state if no data** to **Keep Last State** (9.2). Check the gap with `up{job="server-node"}` in Explore |
 | Can't find where to paste a query in the alert rule form | The form opens in **Builder** mode | Switch **Builder** to **Code** and paste the query |
 | A query pasted into Grafana errors on `\|` | It was copied from the raw file, where table pipes are escaped | Delete the backslash in front of each `\|` |
 | A rule's preview says **No data** | Its target isn't reporting, or you don't have that part | Check `http://192.168.1.20:9090/targets`. RAID rules show No data without RAID |

@@ -12,7 +12,30 @@ Alerts are split into three jobs so you never get the same problem twice:
 
 1. **Alerting > Contact points > Add contact point**. Name `Discord`, integration **Discord**, paste the `Grafana` webhook from 6.2. Press **Test**.
 2. **Alerting > Notification policies**. Set the default contact point to `Discord`, group by `alertname` and `job`, and set the repeat interval to 4h.
-3. For phone alerts, open the `Discord` contact point again and **Add integration > Webhook**. URL `https://ntfy.sh/<your-topic>?template=grafana`, method POST. The `grafana` template is built into ntfy and turns Grafana's alert into a readable push ([ntfy docs](https://docs.ntfy.sh/publish/)). Save, then **Test**.
+3. Give phone alerts a short format. **Alerting > Contact points > Notification Templates > Add notification template group**. Name it `phone`, paste this and save:
+
+    ```
+    {{ define "phone.title" -}}
+    {{ if eq .Status "firing" }}🔴 {{ else }}✅ {{ end -}}
+    {{ if eq .CommonLabels.alertname "DatasourceNoData" }}No data: {{ end -}}
+    {{ or .CommonLabels.rulename .CommonLabels.alertname }}
+    {{- end }}
+
+    {{ define "phone.message" -}}
+    {{ range .Alerts -}}
+    {{ if eq .Status "resolved" }}Resolved: {{ end -}}
+    {{ if eq .Labels.alertname "DatasourceNoData" }}Prometheus got no data for "{{ .Labels.rulename }}"{{ else }}{{ .Annotations.summary }}{{ end }}
+    {{ end -}}
+    {{ end }}
+    ```
+
+4. Open the `Discord` contact point again and **Add integration > Webhook**, method POST, with this URL:
+
+    ```
+    https://ntfy.sh/<your-topic>?tpl=yes&t=%7B%7B.title%7D%7D&m=%7B%7B.message%7D%7D
+    ```
+
+    `tpl`, `t` and `m` tell ntfy to show Grafana's title and message as they are ([ntfy docs](https://docs.ntfy.sh/publish/)). Under **Optional Webhook settings**, set **Title** to `{{ template "phone.title" . }}` and **Message** to `{{ template "phone.message" . }}`. Save, then **Test**. Each alert reaches your phone as one short line, such as **🔴 RAID degraded** with `RAID degraded: 1 drive(s) missing`. Without the template, ntfy shows Grafana's whole default message: labels, annotations and `localhost` links that don't open on a phone.
 
 Only using ntfy? Make the contact point with the Webhook integration alone and name it `Phone`; pick that name wherever this page says `Discord`.
 
@@ -32,6 +55,8 @@ Every rule goes through the same form. The first one takes longest, because it a
 8. **Save rule and exit**. The rule shows under Homelab with the state Normal.
 
 Repeat for each row. Pending is how long the condition must stay true before the alert fires; `0s` means at once. Skip the rows marked optional if you skipped that part.
+
+For every row with Pending `0s`, also open **Configure no data and error handling** in the evaluation section and set **Alert state if no data** to **Keep Last State**. Otherwise one missed scrape fires a `DatasourceNoData` alert named after that rule, such as **No data: RAID rebuilding**. A real outage is still caught by **Target down**, which waits 2 minutes.
 
 | # | Name | Query (Code mode) | Condition | Pending | Summary |
 | --- | --- | --- | --- | --- | --- |
