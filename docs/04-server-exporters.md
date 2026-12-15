@@ -27,6 +27,10 @@ services:
     pid: host
     command:
       - --path.rootfs=/host
+      # Default exclusions plus a Google Drive connected in ZimaOS, wherever ZimaOS
+      # puts it: /media/ on 1.7, /DATA/.media/ and /var/lib/casaos_data/.media/ on 1.8.
+      # $$ is how compose writes a single $.
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|run/credentials/.+|sys|var/lib/docker/.+|var/lib/containers/storage/.+|(DATA/|var/lib/casaos_data/)?\.?media/google_drive_.+)($$|/)
       # AMD GPU and iGPU load. Harmless on machines without an AMD GPU.
       - --collector.drm
     volumes:
@@ -66,7 +70,7 @@ EOF
 
 Notes on each one:
 
-- **node-exporter** runs on the host network so it sees the server's real network cards. `--collector.drm` adds AMD GPU load; it's off by default in node-exporter ([collector list](https://github.com/prometheus/node_exporter#disabled-by-default)).
+- **node-exporter** runs on the host network so it sees the server's real network cards. It skips a Google Drive connected in ZimaOS: checking a cloud drive's free space means asking Google, node-exporter waits for the answer, and a slow reply can push the whole scrape past Prometheus's 10-second timeout. The rule is harmless if you have no Google Drive. `--collector.drm` adds AMD GPU load; it's off by default in node-exporter ([collector list](https://github.com/prometheus/node_exporter#disabled-by-default)).
 - **cAdvisor** moved its images to `ghcr.io` from version 0.53.0 onward. The flags keep it light: Docker containers only, checked every 30 seconds. If [Step 1](01-collect-server-details.md) showed a Docker root other than `/var/lib/docker`, change that volume's left side to match.
 - **smartctl-exporter** needs root and privileged mode to read the drives ([project page](https://github.com/prometheus-community/smartctl_exporter)). It brings its own `smartctl`.
 
