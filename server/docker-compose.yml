@@ -8,6 +8,10 @@ services:
     pid: host
     command:
       - --path.rootfs=/host
+      # Default exclusions plus a Google Drive connected in ZimaOS, wherever ZimaOS
+      # puts it: /media/ on 1.7, /DATA/.media/ and /var/lib/casaos_data/.media/ on 1.8.
+      # $$ is how compose writes a single $.
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|run/credentials/.+|sys|var/lib/docker/.+|var/lib/containers/storage/.+|(DATA/|var/lib/casaos_data/)?\.?media/google_drive_.+)($$|/)
       # AMD GPU and iGPU load. Harmless on machines without an AMD GPU.
       - --collector.drm
     volumes:
